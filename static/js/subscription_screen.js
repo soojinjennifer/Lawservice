@@ -29,6 +29,8 @@ window.SubscriptionScreen = function SubscriptionScreen() {
   const { credits } = (typeof window.useCredits === "function")
     ? window.useCredits()
     : { credits: null };
+  // 베타 무료 기간(D-40a): 결제 안내·결제 수단 영역을 베타 안내로 대체한다.
+  const betaFree = window.isBetaFree();
 
   return (
     <div className="screen">
@@ -70,10 +72,12 @@ window.SubscriptionScreen = function SubscriptionScreen() {
             </span>
             <div>
               <div style={{ fontWeight: 700, fontSize: 15, color: "var(--color-neutral-fg-1)" }}>
-                무료 체험 혜택이 남아있어요
+                {betaFree ? "베타 기간에는 모든 문서가 무료예요" : "무료 체험 혜택이 남아있어요"}
               </div>
               <div style={{ fontSize: 13, color: "var(--color-neutral-fg-2)", marginTop: 3 }}>
-                {credits
+                {betaFree
+                ? <>정식 오픈 전까지 결제 없이 이용하실 수 있어요. 아래 가격은 정식 오픈 후 적용됩니다.</>
+                : credits
                 ? <>무료 체험 <strong>{credits.trial_notice_remaining}건</strong> / 수정 <strong>{credits.trial_revision_remaining}회</strong> 잔여</>
                 : <>무료 체험 1건 / 수정 3회 잔여 · 내용증명 첫 1건 무료(워터마크 포함)</>}
               </div>
@@ -95,7 +99,7 @@ window.SubscriptionScreen = function SubscriptionScreen() {
         <PaymentCardGrid />
 
         {/* 구매 내역 */}
-        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 16, marginTop: 36 }}>
+        <div style={{ display: "grid", gridTemplateColumns: betaFree ? "1fr" : "1.4fr 1fr", gap: 16, marginTop: 36 }}>
           <div className="card-flat" style={{ padding: 0 }}>
             <div style={{
               padding: "16px 20px",
@@ -107,7 +111,8 @@ window.SubscriptionScreen = function SubscriptionScreen() {
             <PurchaseTable />
           </div>
 
-          {/* 결제 수단 */}
+          {/* 결제 수단 — 실결제 연동 전(베타 무료)에는 숨긴다 */}
+          {!betaFree && (
           <div className="card-flat" style={{ padding: 24 }}>
             <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 700 }}>결제 수단</h3>
             <div style={{
@@ -139,6 +144,7 @@ window.SubscriptionScreen = function SubscriptionScreen() {
               위 구매 내역에서도 건별로 다운로드하실 수 있어요.
             </p>
           </div>
+          )}
         </div>
       </div>
       <LegalNotice />

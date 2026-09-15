@@ -79,8 +79,8 @@ window.HomeScreen = function HomeScreen() {
 
           <div style={{ display: "flex", gap: 20, fontSize: 13, color: "var(--color-neutral-fg-3)" }}>
             {[
-              { icon: "checkOnly", text: "내용증명 1건 무료" },
-              { icon: "checkOnly", text: "수정 3회 무료" },
+              { icon: "checkOnly", text: window.isBetaFree() ? "베타 기간 모든 문서 무료" : "내용증명 1건 무료" },
+              { icon: "checkOnly", text: window.isBetaFree() ? "결제·구독 없음" : "수정 3회 무료" },
               { icon: "checkOnly", text: ".docx 저장" },
             ].map((item, i) => (
               <span key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -211,10 +211,12 @@ window.HomeScreen = function HomeScreen() {
         <div style={{ textAlign: "center", marginBottom: 48 }}>
           <Badge variant="neutral" style={{ marginBottom: 12 }}>요금제</Badge>
           <h2 style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em", margin: "0 0 12px" }}>
-            필요한 문서만, 건별로 구매
+            {window.isBetaFree() ? "베타 기간에는 모든 문서가 무료예요" : "필요한 문서만, 건별로 구매"}
           </h2>
           <p style={{ fontSize: 15, color: "var(--color-neutral-fg-3)", margin: "0 0 8px" }}>
-            구독 없이 필요할 때만. 첫 내용증명은 무료로 시작하세요.
+            {window.isBetaFree()
+              ? "정식 오픈 후에는 필요한 문서만 건별로 결제합니다. 아래 가격은 정식 오픈 가격이에요."
+              : "구독 없이 필요할 때만. 첫 내용증명은 무료로 시작하세요."}
           </p>
         </div>
         <PaymentCardGrid />

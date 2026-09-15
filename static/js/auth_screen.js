@@ -78,8 +78,8 @@ window.AuthScreen = function AuthScreen() {
 
   // ── 좌 패널 특징 목록 (가입용 메시지) ──────────────────
   const signupFeatures = [
-    { icon: "sparkle", text: "내용증명 첫 1건 무료 생성 (워터마크 포함)" },
-    { icon: "chat",    text: "대화형 AI 수정 3회 무료 제공" },
+    { icon: "sparkle", text: window.isBetaFree() ? "베타 기간 내용증명·준비서면·반박문 무료" : "내용증명 첫 1건 무료 생성 (워터마크 포함)" },
+    { icon: "chat",    text: window.isBetaFree() ? "대화형 AI 수정 무료" : "대화형 AI 수정 3회 무료 제공" },
     { icon: "save",    text: ".docx 파일 저장 및 재다운로드" },
     { icon: "shield",  text: "사건 정보 암호화 보관" },
   ];
@@ -87,7 +87,9 @@ window.AuthScreen = function AuthScreen() {
   return (
     <AuthSplitLayout
       headline={<>법률 지식이 없어도<br />10분이면<br />첫 초안이 완성됩니다.</>}
-      subtext="가입 즉시 내용증명 1건을 무료로 만들어 볼 수 있어요. 변호사 없이도, 억울한 일을 법률문서의 언어로 정리해 드립니다."
+      subtext={window.isBetaFree()
+        ? "베타 기간에는 내용증명·준비서면·상대방 반박문을 무료로 만들어 볼 수 있어요. 변호사 없이도, 억울한 일을 법률문서의 언어로 정리해 드립니다."
+        : "가입 즉시 내용증명 1건을 무료로 만들어 볼 수 있어요. 변호사 없이도, 억울한 일을 법률문서의 언어로 정리해 드립니다."}
       features={signupFeatures}
       activeTab="signup"
     >
@@ -105,8 +107,8 @@ window.AuthScreen = function AuthScreen() {
 
         {/* 무료 체험 강조 배지 */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-          <Badge variant="success" icon="sparkle">내용증명 1건 무료</Badge>
-          <Badge variant="info">대화형 수정 3회</Badge>
+          <Badge variant="success" icon="sparkle">{window.isBetaFree() ? "베타 기간 무료" : "내용증명 1건 무료"}</Badge>
+          <Badge variant="info">{window.isBetaFree() ? "결제 없음" : "대화형 수정 3회"}</Badge>
         </div>
 
         {/* 소셜 가입 — Google·Kakao 연결, Naver는 준비 중(비활성) */}

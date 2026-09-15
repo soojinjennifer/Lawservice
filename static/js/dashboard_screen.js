@@ -115,8 +115,8 @@ window.DashboardScreen = function DashboardScreen() {
 
           <div style={{ display: "flex", gap: 20, fontSize: 13, color: "var(--color-neutral-fg-3)" }}>
             {[
-              { icon: "checkOnly", text: "내용증명 1건 무료 체험" },
-              { icon: "checkOnly", text: "구독 없이 건별 결제" },
+              { icon: "checkOnly", text: window.isBetaFree() ? "베타 기간 모든 문서 무료" : "내용증명 1건 무료 체험" },
+              { icon: "checkOnly", text: window.isBetaFree() ? "결제·구독 없음" : "구독 없이 건별 결제" },
               { icon: "checkOnly", text: ".docx 저장" },
             ].map((item, i) => (
               <span key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
