@@ -13,11 +13,11 @@ const PAYMENT_PRODUCTS = [
     features: [
       { text: "AI 초안 생성", ok: true },
       { text: ".docx 다운로드", ok: true },
-      { text: "대화형 수정 3회", ok: true },
-      { text: "첫 1건 무료 (워터마크 포함)", ok: true, highlight: true },
+      { text: window.isBetaFree() ? "대화형 수정 무제한(베타)" : "대화형 수정 3회", ok: true },
+      { text: window.isBetaFree() ? "베타 기간 무료" : "첫 1건 무료 (워터마크 포함)", ok: true, highlight: true },
     ],
     isFeatured: false,
-    freeTrialNote: "첫 1건 무료로 시작하세요",
+    freeTrialNote: window.isBetaFree() ? "베타 기간 무료" : "첫 1건 무료로 시작하세요",
   },
   {
     id: "brief",
@@ -29,11 +29,11 @@ const PAYMENT_PRODUCTS = [
     features: [
       { text: "AI 초안 생성", ok: true },
       { text: ".docx 다운로드", ok: true },
-      { text: "대화형 수정 3회", ok: true },
+      { text: window.isBetaFree() ? "대화형 수정 무제한(베타)" : "대화형 수정 3회", ok: true },
       { text: "사건 타임라인 자동 정리", ok: true },
     ],
     isFeatured: true,
-    freeTrialNote: null,
+    freeTrialNote: window.isBetaFree() ? "베타 기간 무료" : null,
   },
   {
     id: "rebuttal",
@@ -49,7 +49,7 @@ const PAYMENT_PRODUCTS = [
       { text: "위험 문장 검사", ok: true },
     ],
     isFeatured: false,
-    freeTrialNote: null,
+    freeTrialNote: window.isBetaFree() ? "베타 기간 무료" : null,
   },
   {
     id: "appeal",
@@ -77,6 +77,11 @@ window.PaymentSummaryCard = function PaymentSummaryCard({ product, onBuy }) {
 
   const handleBuy = () => {
     if (comingSoon) return;
+    // 베타 무료 기간(D-40a)에는 결제 없이 문서 생성으로 이동한다.
+    if (window.isBetaFree()) {
+      window.location.hash = "/create/1";
+      return;
+    }
     if (onBuy) {
       onBuy({ name, price, priceLabel });
     } else {

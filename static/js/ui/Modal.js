@@ -116,6 +116,24 @@ window.AppModalRoot = function AppModalRoot() {
 // 사용: window.openPaymentFlow({ docType, price, priceLabel, onSuccess })
 window.openPaymentFlow = function openPaymentFlow({ docType, price, priceLabel, onSuccess, context }) {
   context = context || 'purchase'; // 'purchase' | 'revision'
+  // 베타 무료 기간(D-40a)에는 결제 창 대신 무료 안내만 보여준다.
+  if (window.isBetaFree && window.isBetaFree()) {
+    window.AppModal.open({
+      type: "guide",
+      size: "sm",
+      title: "베타 기간 무료",
+      body: (
+        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: "var(--color-neutral-fg-2)" }}>
+          베타 기간에는 결제 없이 모든 문서를 무료로 만들 수 있어요.
+        </p>
+      ),
+      actions: [
+        { label: "닫기", variant: "btn-secondary" },
+        { label: "문서 만들기", icon: "arrowR", onClick: () => { window.location.hash = "/create/1"; } },
+      ],
+    });
+    return;
+  }
   function PaymentFlow({ closeModal }) {
     const [step, setStep] = React.useState("confirm"); // confirm | pay | success | fail
     const [method, setMethod] = React.useState("card");

@@ -45,6 +45,7 @@ from payment_routes import (
     record_generate_use,
     check_and_increment_revision,
     get_trial_status,
+    payment_enabled,
     _normalize_doc_type,
     DOC_PRICES,
 )
@@ -383,14 +384,17 @@ def _clean_name_token(label: str, maxlen: int = 24) -> str:
     return name or "자료"
 
 
-def _unique_path(directory: str, filename: str) -> str:
-    """동일 파일명 충돌 시 _2, _3… 부여 (기존 파일 덮어쓰기 방지)."""
+def _open_unique(directory: str, filename: str):
+    """동일 파일명 충돌 시 _2, _3… 를 붙여 새 파일을 원자적으로 만든다. (파일명, 쓰기 핸들) 반환.
+    존재 확인과 생성 사이에 동시 업로드가 끼어들어 서로의 파일을 덮어쓰지 않도록 'xb' 모드를 쓴다."""
     base, ext = os.path.splitext(filename)
     candidate, n = filename, 2
-    while os.path.exists(os.path.join(directory, candidate)):
-        candidate = f"{base}_{n}{ext}"
-        n += 1
-    return candidate
+    while True:
+        try:
+            return candidate, open(os.path.join(directory, candidate), "xb")
+        except FileExistsError:
+            candidate = f"{base}_{n}{ext}"
+            n += 1
 
 
 def format_evidence_section(evidence_list):
@@ -469,6 +473,7 @@ def index():
         pg_test_mode=(os.environ.get("PG_TEST_MODE", "true").lower() == "true"),
         pg_client_key=os.environ.get("PG_CLIENT_KEY", ""),
         pg_provider=os.environ.get("PG_PROVIDER", "mock"),
+        beta_free=not payment_enabled(),
     )
 
 
@@ -496,9 +501,10 @@ def api_generate():
         return jsonify({"error": "사건 경위(facts) 는 필수입니다."}), 400
 
     # FR-30: 문서 접근 권한 게이트 (결제 대상 3종 한정). 권한 없으면 403 PAYMENT_REQUIRED.
+    # 베타 무료 기간(PAYMENT_ENABLED 미설정, D-40a)에는 확인하지 않는다.
     user_id = _gate_user_id()
     doc_type_en = _normalize_doc_type(doc_type)
-    if doc_type_en in DOC_PRICES:
+    if payment_enabled() and doc_type_en in DOC_PRICES:
         access = check_document_access(user_id, doc_type_en)
         if not access["allowed"]:
             return jsonify({"error": "PAYMENT_REQUIRED",
@@ -532,8 +538,8 @@ def api_generate():
         draft = _resp_text(resp).strip()
         # 증거목록은 모델이 아닌 서버에서 결정적으로 1회 append (중복 방지)
         draft = append_evidence_section(draft, evidence_list)
-        # FR-30/FR-28: 생성 성공 시 사용 횟수 기록 (환불 가능 여부 판단 기준)
-        if doc_type_en in DOC_PRICES:
+        # FR-30/FR-28: 생성 성공 시 사용 횟수 기록 (환불 가능 여부 판단 기준). 베타 무료 기간에는 기록하지 않는다.
+        if payment_enabled() and doc_type_en in DOC_PRICES:
             record_generate_use(user_id, doc_type_en)
         return jsonify({"draft": draft})
     except anthropic.APITimeoutError:
@@ -681,9 +687,9 @@ def api_revise():
     if not revision_request:
         return jsonify({"error": "수정 요청 내용을 입력해주세요."}), 400
 
-    # FR-30: 수정 횟수 게이트 (결제 대상 3종 한정)
+    # FR-30: 수정 횟수 게이트 (결제 대상 3종 한정). 베타 무료 기간(D-40a)에는 수정 횟수를 제한하지 않는다.
     doc_type_en = _normalize_doc_type(data.get("doc_type") or data.get("docType"))
-    if doc_type_en and doc_type_en in DOC_PRICES:
+    if payment_enabled() and doc_type_en and doc_type_en in DOC_PRICES:
         user_id = _gate_user_id()
         rev = check_and_increment_revision(user_id, doc_type_en)
         if not rev["allowed"]:
@@ -768,7 +774,8 @@ def api_download_docx():
     # M-08 / FR-30: 무료 체험 문서 워터마크 서버 사이드 삽입
     watermark_text = None
     doc_type_en = _normalize_doc_type(data.get("doc_type") or data.get("docType"))
-    if doc_type_en and doc_type_en in DOC_PRICES:
+    # 베타 무료 기간(D-40a)에는 무료 체험 워터마크를 붙이지 않는다.
+    if payment_enabled() and doc_type_en and doc_type_en in DOC_PRICES:
         user_id = _gate_user_id()
         access = check_document_access(user_id, doc_type_en)
         if access.get("access_type") == "free_trial":
@@ -865,10 +872,18 @@ def api_upload_evidence():
 
     # ── 저장 (폴더 없으면 생성, 중복 시 _2… 부여) ──
     os.makedirs(EVIDENCE_DIR, exist_ok=True)
-    saved_filename = _unique_path(EVIDENCE_DIR, saved_filename)
+    saved_filename, out_f = _open_unique(EVIDENCE_DIR, saved_filename)
     saved_path = os.path.join(EVIDENCE_DIR, saved_filename)
-    with open(saved_path, "wb") as out_f:
-        out_f.write(raw)
+    try:
+        with out_f:
+            out_f.write(raw)
+    except Exception:
+        # 쓰기에 실패하면 이름만 선점한 빈 파일을 남기지 않는다.
+        try:
+            os.remove(saved_path)
+        except OSError:
+            pass
+        raise
 
     from urllib.parse import quote
     return jsonify({

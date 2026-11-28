@@ -11,6 +11,7 @@ Phase 2 전환 시: 아래 _store_* / _query_* 헬퍼만 Supabase 호출로 교�
 검증은 Phase 2). 미전달 시 'anonymous' 폴백 (개발 편의).
 """
 
+import os
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -41,6 +42,15 @@ DOC_TYPE_EN = {v: k for k, v in DOC_TYPE_KO.items()}
 FREE_TRIAL_DOC = "notice"          # 내용증명 첫 1건 무료 (FR-30)
 DEFAULT_REVISION_LIMIT = 3
 REFUND_WINDOW_DAYS = 7
+
+
+def payment_enabled():
+    """실결제 연동 전에는 베타 무료로 운영한다(D-40a). PAYMENT_ENABLED=true 일 때만 결제 흐름을 연다."""
+    return os.getenv("PAYMENT_ENABLED", "").strip().lower() == "true"
+
+
+def _payment_disabled():
+    return jsonify({"error": "PAYMENT_DISABLED", "message": "베타 기간에는 결제를 받지 않습니다."}), 403
 
 # ── 인메모리 스토어 (Phase 1) ──────────────────────────────────
 _PAYMENTS = {}      # payment_id -> dict
@@ -193,6 +203,8 @@ def get_trial_status(user_id):
 # ── 1. POST /api/payment/prepare (§7.1) ───────────────────────
 @payment_bp.route("/api/payment/prepare", methods=["POST"])
 def prepare():
+    if not payment_enabled():
+        return _payment_disabled()
     data = request.get_json(force=True, silent=True) or {}
     user_id = _current_user_id()
     if user_id == "anonymous":
@@ -225,6 +237,8 @@ def prepare():
 # ── 2. POST /api/payment/confirm (§7.2) ───────────────────────
 @payment_bp.route("/api/payment/confirm", methods=["POST"])
 def confirm():
+    if not payment_enabled():
+        return _payment_disabled()
     data = request.get_json(force=True, silent=True) or {}
     user_id = _current_user_id()
     payment_key = data.get("payment_key") or data.get("paymentKey")
@@ -336,6 +350,8 @@ def webhook():
 # ── 4. POST /api/payment/cancel (§7.4, FR-28 환불) ─────────────
 @payment_bp.route("/api/payment/cancel", methods=["POST"])
 def cancel():
+    if not payment_enabled():
+        return _payment_disabled()
     data = request.get_json(force=True, silent=True) or {}
     user_id = _current_user_id()
     payment_id = data.get("payment_id") or data.get("paymentId")

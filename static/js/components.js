@@ -6,6 +6,11 @@ const SERVICE_NAME = "내편문서";
 const SERVICE_FULL = "내편문서 — AI 법률 문서 자동화 서비스";
 const SERVICE_TAGLINE = "억울한 일을 법률문서의 언어로 정리해드립니다.";
 
+// 베타 무료 운영 여부 (D-40a) — 서버가 index.html의 PAYMENT_CONFIG.betaFree로 주입한다.
+window.isBetaFree = function isBetaFree() {
+  return !!(window.PAYMENT_CONFIG && window.PAYMENT_CONFIG.betaFree);
+};
+
 // ── 문서 종류 정의 (PRD v1.2 §7 확정) ───────────────────────
 // 총 5종 확정: 활성 3종 / v2.0 예정 1종 / Coming Soon 1종
 // availability: 'active' | 'v2-planned' | 'coming-soon'
@@ -18,7 +23,7 @@ const DOC_TYPES = [
     availability: "active",
     price: 9900,
     priceLabel: "9,900원",
-    freeTrialNote: "첫 1건 무료(워터마크) · 수정 3회",
+    freeTrialNote: window.isBetaFree() ? "베타 기간 무료" : "첫 1건 무료(워터마크) · 수정 3회",
   },
   {
     id: "brief",
@@ -28,7 +33,7 @@ const DOC_TYPES = [
     availability: "active",
     price: 49000,
     priceLabel: "49,000원",
-    freeTrialNote: null,
+    freeTrialNote: window.isBetaFree() ? "베타 기간 무료" : null,
   },
   {
     id: "rebuttal",
@@ -38,7 +43,7 @@ const DOC_TYPES = [
     availability: "active",
     price: 69000,
     priceLabel: "69,000원",
-    freeTrialNote: null,
+    freeTrialNote: window.isBetaFree() ? "베타 기간 무료" : null,
   },
   {
     id: "appeal",
@@ -129,7 +134,7 @@ window.TopNav = function TopNav({ active = "home", user = null }) {
   };
 
   // 크레딧 pill 표시: 내용증명 또는 수정 잔여가 있을 때만
-  const showCreditPill = credits &&
+  const showCreditPill = !window.isBetaFree() && credits &&
     (credits.trial_notice_remaining > 0 || credits.trial_revision_remaining > 0);
 
   const creditLabel = credits

@@ -730,6 +730,12 @@ function StepEdit({ docType, draftText, setDraftText, onRevised, onBack, onDownl
   const sendRevision = async (text) => {
     if (!text.trim() || loading || riskChecking) return;
 
+    // 베타 무료 기간(D-40a)에는 결제·무료 크레딧 게이트 없이 수정한다 (isPaid=true → 크레딧 차감 없음).
+    if (window.isBetaFree()) {
+      await applyRevision(text.trim(), true);
+      return;
+    }
+
     // 결제(구매)로 유료 권한을 보유한 경우 무료 수정 횟수 게이트를 건너뛴다 (FR-30).
     // accessType === "paid" 이면 결제 완료 상태이므로 trial 크레딧 소진과 무관하게 수정 허용.
     let hasPaidAccess = false;
@@ -1212,6 +1218,12 @@ window.CreateScreen = function CreateScreen({ initialStep = 1, initialDocType = 
   const sendRevision = async (text) => {
     if (!text.trim() || chatLoading || chatRiskChecking) return;
 
+    // 베타 무료 기간(D-40a)에는 결제·무료 크레딧 게이트 없이 수정한다 (isPaid=true → 크레딧 차감 없음).
+    if (window.isBetaFree()) {
+      await applyChatRevision(text.trim(), true);
+      return;
+    }
+
     // 결제(구매)로 유료 권한을 보유하면 무료 수정 횟수 게이트를 건너뛴다 (FR-30).
     let hasPaidAccess = false;
     try {
@@ -1388,6 +1400,11 @@ window.CreateScreen = function CreateScreen({ initialStep = 1, initialDocType = 
   };
 
   const generate = async (data) => {
+    // 베타 무료 기간(D-40a)에는 크레딧 확인·결제·무료 체험 차감 없이 바로 생성한다.
+    if (window.isBetaFree()) {
+      await _executeGenerate(data, false);
+      return;
+    }
     if (docType === "notice") {
       // 내용증명: 무료 체험 크레딧 확인 후 생성
       const { data: credits } = await AuthStore.getCredits().catch(() => ({ data: null }));
