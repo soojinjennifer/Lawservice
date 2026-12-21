@@ -19,7 +19,7 @@ window.SiteFooter = function SiteFooter() {
       title: "고객지원",
       links: [
         { label: "FAQ",              path: "/faq" },
-        { label: "문의하기",         href: "mailto:moyo@thegroundmoyo.com" },
+        { label: "문의하기",         href: "mailto:soojin.jennifer@gmail.com" },
         { label: "이용 가이드",      path: "/help" },
       ],
     },
@@ -31,6 +31,21 @@ window.SiteFooter = function SiteFooter() {
         { label: "AI 윤리정책",        href: "#" },
       ],
     },
+  ];
+
+  // 사업자 정보 — 전자상거래법 표시 의무 · 토스페이먼츠 가맹 심사 대응
+  const bizRows = [
+    [
+      ["상호", "주식회사 더그라운드모여"],
+      ["대표자", "안수진"],
+      ["사업자등록번호", "812-88-03709"],
+      ["통신판매업 신고번호", "제2026-서울광진-1298호"],
+    ],
+    [
+      ["주소", "서울특별시 광진구 광나루로 382, 3층 311호(화양동)"],
+      ["전화", "010-8701-8667"],
+      ["이메일", "soojin.jennifer@gmail.com"],
+    ],
   ];
 
   return (
@@ -61,6 +76,27 @@ window.SiteFooter = function SiteFooter() {
               ))}
             </div>
           </div>
+        ))}
+      </div>
+
+      <div className="site-footer-biz">
+        <div className="site-footer-legal">
+          <button type="button" onClick={() => window.openLegalModal("privacy")} className="is-privacy">개인정보처리방침</button>
+          <span className="site-footer-divider" aria-hidden="true" />
+          <button type="button" onClick={() => window.openLegalModal("terms")}>이용약관</button>
+        </div>
+        {bizRows.map((row, i) => (
+          <p key={i} className="site-footer-biz-row">
+            {row.map(([label, value]) => (
+              <span key={label} className="site-footer-biz-item">
+                {label}: {label === "이메일"
+                  ? <a href={`mailto:${value}`}>{value}</a>
+                  : label === "전화"
+                    ? <a href={`tel:${value.replace(/-/g, "")}`}>{value}</a>
+                    : value}
+              </span>
+            ))}
+          </p>
         ))}
       </div>
 

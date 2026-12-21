@@ -1713,6 +1713,31 @@ input, textarea, select { font: inherit; }
 }
 .site-footer-col-links a:hover,
 .site-footer-col-links button:hover { color: #fff; }
+/* 사업자 정보 (토스페이먼츠 심사 · 전자상거래법 표시) */
+.site-footer-biz {
+  border-top: 1px solid rgba(255,255,255,0.10);
+  padding: 24px 0;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.site-footer-legal { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.site-footer-legal button {
+  font-size: 13px; color: rgba(255,255,255,0.72);
+  background: none; border: none; cursor: pointer; padding: 0;
+}
+.site-footer-legal button:hover { color: #fff; }
+.site-footer-legal button.is-privacy { color: #fff; font-weight: 700; }
+.site-footer-divider { width: 1px; height: 11px; background: rgba(255,255,255,0.25); }
+.site-footer-biz-row {
+  margin: 0;
+  display: flex; flex-wrap: wrap; column-gap: 20px; row-gap: 4px;
+  font-size: 12px; line-height: 1.6; color: rgba(255,255,255,0.55);
+}
+.site-footer-biz-item { white-space: nowrap; }
+.site-footer-biz-item a { color: inherit; text-decoration: none; }
+.site-footer-biz-item a:hover { color: #fff; text-decoration: underline; }
+@media (max-width: 640px) {
+  .site-footer-biz-item { white-space: normal; }
+}
 .site-footer-bottom {
   border-top: 1px solid rgba(255,255,255,0.10);
   padding-top: 24px;
